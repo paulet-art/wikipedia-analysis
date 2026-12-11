@@ -3,7 +3,7 @@ import re
 TOPIC_WORDS = {
 "sport": ["mpira", "michezo", "soka", "ligi", "kombe", "umupira", "imikino",
 "wasanni", "kwallon", "football", "fc", "league", "cup", "olympic"],
-"politics": ["siasa", "serikali", "rais", "uchaguzi", "waziri", "politiki",
+"politics": ["abaminisitiri", "abayobozi", "abanyamategeko", "siasa", "serikali", "rais", "uchaguzi", "waziri", "politiki",
 "siyasa", "gwamnati", "president", "election", "minister", "party"],
 "health": ["afya", "ugonjwa", "magonjwa", "dawa", "ubuzima", "indwara",
 "lafiya", "cuta", "health", "disease", "medicine"],
@@ -16,7 +16,7 @@ TOPIC_WORDS = {
 "science": ["sayansi", "hisabati", "teknolojia", "siyansi", "kimiyya",
 "science", "physics", "chemistry", "biology", "mathematics"],
 "people": ["waliozaliwa", "waliofariki", "watu", "abantu", "mutane",
-"births", "deaths", "people"],
+"births", "deaths", "people", "actresses", "actors", "abanyarwanda", "abagore", "abagabo"],
 }
 
 # Starter keywords for so, zu, am, yo, ig (check with a speaker of each language
@@ -45,7 +45,8 @@ def label_topic(title, categories):
     for topic in TOPIC_WORDS:
         count = 0
         for w in words:
-            if w in TOPIC_WORDS[topic]:
+            # exact match, or the word starts with a keyword (handles prefixes/plurals)
+            if any(w == k or (len(k) >= 5 and w.startswith(k)) for k in TOPIC_WORDS[topic]):
                 count = count + 1
         if count > best_count:
             best_topic = topic

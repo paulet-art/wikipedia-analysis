@@ -13,7 +13,7 @@ def language_links(html):
 
     soup = BeautifulSoup(html, "html.parser")
     links = {}
-    for a in soup.select("a[hreflang]"):
+    for a in soup.select("li.interlanguage-link a[hreflang]"):  # language menu only
         lang = a.get("hreflang")
         href = a.get("href", "")
         if "/wiki/" in href:
