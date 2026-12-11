@@ -6,3 +6,4 @@ metastore_db/
 derby.log
 spark-warehouse/
 .ipynb_checkpoints/
+run.log

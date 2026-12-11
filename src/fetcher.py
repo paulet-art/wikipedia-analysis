@@ -2,8 +2,7 @@ import gzip
 import json
 import re
 import time
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
@@ -11,13 +10,12 @@ from urllib.robotparser import RobotFileParser
 import requests
 from bs4 import BeautifulSoup
 
-from config import USER_AGENT, TIMEZONE
+from config import USER_AGENT
 
 session = requests.Session()
 session.headers["User-Agent"] = USER_AGENT
 
 _robots = {}
-
 
 def allowed(url):
     parts = urlparse(url)
@@ -45,7 +43,7 @@ def allowed(url):
 def fetch(url, pause=1.0, **kwargs):
     if not allowed(url):
         raise PermissionError(f"robots.txt does not allow {url}")
-    for attempt in range(3):
+    for attempt in range(3): 
         try:
             response = session.get(url, timeout=(30, 180), **kwargs)
             break
@@ -60,10 +58,9 @@ def fetch(url, pause=1.0, **kwargs):
 
 
 def save_raw(source, name, payload, root="data/bronze"):
-    now = datetime.now(ZoneInfo(TIMEZONE))
-    folder = Path(root) / f"source={source}" / f"ingest_date={now.date()}"
+    folder = Path(root) / f"source={source}" / f"ingest_date={date.today()}"
     folder.mkdir(parents=True, exist_ok=True)
-    record = {"collected_at": now.isoformat(), "payload": payload}
+    record = {"collected_at": datetime.now(timezone.utc).isoformat(), "payload": payload}
     path = folder / f"{name}.json.gz"
     with gzip.open(path, "wt", encoding="utf-8") as f:
         json.dump(record, f)
