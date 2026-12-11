@@ -19,7 +19,8 @@ MAIN_PAGES = {
 "ig": "Ihu_mbụ",
 }
 
-RAW_SHARED = "data/bronze/pageviews_shared" 
+import os
+RAW_SHARED = os.environ.get("RAW_SHARED", "data/bronze/pageviews_shared")  # override to test on a small folder 
 RAW_OWN = "data/bronze/pageviews_own" 
 SILVER = "data/silver"
 GOLD = "data/gold"
