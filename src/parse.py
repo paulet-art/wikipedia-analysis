@@ -1,5 +1,4 @@
 import gzip
-import html
 import json
 import re
 from collections import Counter
@@ -14,7 +13,7 @@ def language_links(html):
 
     soup = BeautifulSoup(html, "html.parser")
     links = {}
-    for a in soup.select("a[hreflang]"):
+    for a in soup.select("li.interlanguage-link a[hreflang]"):  # language menu only
         lang = a.get("hreflang")
         href = a.get("href", "")
         if "/wiki/" in href:
@@ -38,6 +37,8 @@ for path in Path("data/bronze/source=wikipedia").rglob("*.json.gz"):
        "language_links": json.dumps(links, ensure_ascii=False),
              })
 articles = pd.DataFrame(rows)
+Path(SILVER).mkdir(parents=True, exist_ok=True)
+Path("reports").mkdir(exist_ok=True)
 articles.to_parquet(SILVER + "/articles.parquet", index=False)
 print(articles["topic"].value_counts())
 # Help for building keyword lists: most common category words per edition

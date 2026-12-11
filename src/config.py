@@ -11,15 +11,16 @@ for e in EDITIONS:
 MAIN_PAGES = {
 "sw": "Mwanzo",
 "rw": "Intangiriro",
-"ha": "Babban_Shafi",
-"yo": "",
-"am": "",
+"ha": "Babban_shafi",
+"yo": "Ojúewé_Àkọ́kọ́",
+"am": "ዋናው_ገጽ",
 "so": "Bogga_Hore",
 "zu": "Ikhasi_Elikhulu",
-"ig": "",
+"ig": "Ihu_mbụ",
 }
 
-RAW_SHARED = "data/bronze/pageviews_shared" 
+import os
+RAW_SHARED = os.environ.get("RAW_SHARED", "data/bronze/pageviews_shared")  # override to test on a small folder 
 RAW_OWN = "data/bronze/pageviews_own" 
 SILVER = "data/silver"
 GOLD = "data/gold"

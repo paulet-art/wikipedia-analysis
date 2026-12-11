@@ -1,9 +1,6 @@
 import time
-from turtle import title
-from urllib.parse import unquote
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
-from pyspark.sql.types import StringType
 from config import DOMAINS, MAIN_PAGES, RAW_SHARED, SILVER, GOLD, MIN_VIEWS, MAX_HOUR_SHARE
 from spark_session import get_spark, log_time, folder_size_mb
 spark = get_spark("stage2")
@@ -26,13 +23,7 @@ views = views.withColumn(
 "device", F.when(F.col("domain").endswith(".m"), "mobile").otherwise("desktop"))
 views = views.withColumn("edition", F.regexp_replace("domain", r"\.m$", ""))
 
-def decode_title(title):
-    if title is None:
-       return None
-    return unquote(title)
-
-decode_udf = F.udf(decode_title, StringType())
-views = views.withColumn("title", decode_udf("title"))
+views = views.withColumn("title", F.coalesce(F.expr("try_url_decode(title)"), F.col("title")))  # built-in: faster than a Python UDF
 
 views = views.filter(~F.col("title").contains(":")) 
 views = views.filter(F.col("title") != "-")
@@ -85,5 +76,4 @@ by_hour = by_hour.withColumn("share", F.col("views") / F.sum("views").over(w4))
 by_hour.write.mode("overwrite").parquet(GOLD + "/hour_share")
 log_time("2.7 hour of day share", time.time() - start)
 print("Spark UI: open http://localhost:4040 and take screenshots (Jobs, Stages, SQL).")
-input("Press Enter to finish...")
 spark.stop()
