@@ -1,4 +1,4 @@
-# What Africa reads on Wikipedia (Group 3)
+# What Africa reads on Wikipedia (Group 5)
 
 We study the page views of 8 African-language Wikipedias (sw, rw, ha, yo, am, so, zu, ig; desktop and mobile):
 what each edition reads, what trends, when it is read, and a small trending-topics explorer.
