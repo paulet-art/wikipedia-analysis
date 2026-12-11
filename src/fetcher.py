@@ -2,7 +2,8 @@ import gzip
 import json
 import re
 import time
-from datetime import date, datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
@@ -10,21 +11,27 @@ from urllib.robotparser import RobotFileParser
 import requests
 from bs4 import BeautifulSoup
 
-from config import USER_AGENT
+from config import USER_AGENT, TIMEZONE
 
 session = requests.Session()
 session.headers["User-Agent"] = USER_AGENT
 
-_robots = {}  # one robots.txt per website, read once
+_robots = {}
 
 
 def allowed(url):
-    """True if the website's robots.txt lets our User-Agent fetch this url."""
     parts = urlparse(url)
     root = f"{parts.scheme}://{parts.netloc}"
     if root not in _robots:
         parser = RobotFileParser()
-        r = session.get(root + "/robots.txt", timeout=30)
+        for attempt in range(3):
+            try:
+                r = session.get(root + "/robots.txt", timeout=(30, 60))
+                break
+            except (requests.ConnectionError, requests.Timeout):
+                if attempt == 2:
+                    raise
+                time.sleep(10)
         if r.status_code in (401, 403):
             parser.disallow_all = True
         elif r.status_code >= 400:
@@ -36,20 +43,27 @@ def allowed(url):
 
 
 def fetch(url, pause=1.0, **kwargs):
-    """Fetch one page politely: check robots.txt, say who we are, then pause."""
     if not allowed(url):
         raise PermissionError(f"robots.txt does not allow {url}")
-    response = session.get(url, timeout=30, **kwargs)
+    for attempt in range(3):
+        try:
+            response = session.get(url, timeout=(30, 180), **kwargs)
+            break
+        except (requests.ConnectionError, requests.Timeout) as error:
+            print("Retry", attempt + 1, "after:", type(error).__name__)
+            if attempt == 2:
+                raise
+            time.sleep(5)
     response.raise_for_status()
     time.sleep(pause)
     return response
 
 
 def save_raw(source, name, payload, root="data/bronze"):
-    """Keep the raw answer, with the date you collected it, before any cleaning."""
-    folder = Path(root) / f"source={source}" / f"ingest_date={date.today()}"
+    now = datetime.now(ZoneInfo(TIMEZONE))
+    folder = Path(root) / f"source={source}" / f"ingest_date={now.date()}"
     folder.mkdir(parents=True, exist_ok=True)
-    record = {"collected_at": datetime.now(timezone.utc).isoformat(), "payload": payload}
+    record = {"collected_at": now.isoformat(), "payload": payload}
     path = folder / f"{name}.json.gz"
     with gzip.open(path, "wt", encoding="utf-8") as f:
         json.dump(record, f)
@@ -57,7 +71,6 @@ def save_raw(source, name, payload, root="data/bronze"):
 
 
 def lead_and_categories(html):
-    """Return (first paragraph, list of categories) of a Wikipedia article page."""
     soup = BeautifulSoup(html, "html.parser")
     body = soup.select_one("div.mw-parser-output")
     lead = ""

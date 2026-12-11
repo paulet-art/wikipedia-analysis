@@ -1,19 +1,27 @@
+import sys
 import time
 from pathlib import Path
+
+from config import RAW_SHARED, DAYS, HOURS
 from fetcher import fetch
-from config import RAW_OWN
+
 BASE = "https://dumps.wikimedia.org/other/pageviews/"
-DAY = "20261130" # CHANGE: a day inside the shared week (YYYYMMDD)
-HOURS = ["00", "08", "18"] # 3 hours
-folder = Path(RAW_OWN)
+
+names = ["pageviews-" + d + "-" + h + "0000.gz" for d in DAYS for h in HOURS]
+if len(sys.argv) > 1:
+    part, total = (int(x) for x in sys.argv[1].split("/"))
+    names = names[part - 1::total]
+
+folder = Path(RAW_SHARED)
 folder.mkdir(parents=True, exist_ok=True)
-for hour in HOURS:
-    name = "pageviews-" + DAY + "-" + hour + "0000.gz"
-    url = BASE + DAY[0:4] + "/" + DAY[0:4] + "-" + DAY[4:6] + "/" + name
+
+for name in names:
+    day = name[10:18]
+    url = BASE + day[0:4] + "/" + day[0:4] + "-" + day[4:6] + "/" + name
     path = folder / name
     if path.exists():
-       print("Already downloaded:", name)
-       continue
+        print("Already downloaded:", name)
+        continue
     print("Downloading", url)
     start = time.time()
     response = fetch(url, pause=2)

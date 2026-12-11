@@ -13,7 +13,7 @@ def language_links(html):
 
     soup = BeautifulSoup(html, "html.parser")
     links = {}
-    for a in soup.select("li.interlanguage-link a[hreflang]"):  # language menu only
+    for a in soup.select("li.interlanguage-link a[hreflang]"):
         lang = a.get("hreflang")
         href = a.get("href", "")
         if "/wiki/" in href:
@@ -32,7 +32,7 @@ for path in Path("data/bronze/source=wikipedia").rglob("*.json.gz"):
        "lead": lead,
        "categories": " | ".join(categories),
        "topic": label_topic(page["title"], categories),
-       "en_title": links.get("en"), # English title: same subject in all editions
+       "en_title": links.get("en"),
        "n_languages": len(links),
        "language_links": json.dumps(links, ensure_ascii=False),
              })
@@ -41,14 +41,8 @@ Path(SILVER).mkdir(parents=True, exist_ok=True)
 Path("reports").mkdir(exist_ok=True)
 articles.to_parquet(SILVER + "/articles.parquet", index=False)
 print(articles["topic"].value_counts())
-# Help for building keyword lists: most common category words per edition
 for edition in articles["edition"].unique():
     words = Counter()
     for cats in articles[articles["edition"] == edition]["categories"]:
         words.update(re.findall(r"\w+", cats.lower()))
     print(edition, words.most_common(25))
-# Sample of 30 articles to check by hand (fill the manual_topic column in Excel)
-sample = articles.sample(min(30, len(articles)), random_state=1)
-sample["manual_topic"] = ""
-sample[["edition", "title", "categories", "topic", "manual_topic"]].to_csv(
-"reports/topic_check.csv", index=False)

@@ -19,8 +19,6 @@ TOPIC_WORDS = {
 "births", "deaths", "people", "actresses", "actors", "abanyarwanda", "abagore", "abagabo"],
 }
 
-# Starter keywords for so, zu, am, yo, ig (check with a speaker of each language
-# and extend using the category words printed by parse.py)
 EXTRA_WORDS = {
 "sport": ["ciyaaraha", "kubadda", "ibhola", "umdlalo", "እግር", "ኳስ", "ስፖርት", "ውድድር",
 "bọọlu", "ìdíje", "egwuregwu", "bọọlụ"],
@@ -45,7 +43,6 @@ def label_topic(title, categories):
     for topic in TOPIC_WORDS:
         count = 0
         for w in words:
-            # exact match, or the word starts with a keyword (handles prefixes/plurals)
             if any(w == k or (len(k) >= 5 and w.startswith(k)) for k in TOPIC_WORDS[topic]):
                 count = count + 1
         if count > best_count:

@@ -1,21 +1,13 @@
-"""related(): articles whose hourly views rise and fall together (computed in Spark)."""
 import pandas as pd
 from pyspark.sql import functions as F
 
 from config import SILVER
-from spark_session import get_spark
+import bda
 
 
-def related(title, edition, k=10, min_points=12, min_views=20, cross_edition=False):
-    """Top-k articles whose hourly view series correlate best with `title`.
-
-    min_points: a series needs this many hours in common with the target
-    (a correlation over 3 points means nothing). min_views drops tiny articles.
-    cross_edition=True also compares with other editions.
-    """
-    spark = get_spark("related")
+def related(title, edition, k=10, min_points=8, min_views=20, cross_edition=False):
+    spark = bda.spark("related", memory="6g")
     hourly = spark.read.parquet(SILVER + "/hourly_views")
-    # one number per (edition, title, hour): desktop + mobile together
     hourly = hourly.withColumn("t", F.datediff("date", F.lit("2000-01-01")) * 24 + F.col("hour"))
     series = hourly.groupBy("edition", "title", "t").agg(F.sum("views").alias("v"))
 
@@ -28,8 +20,6 @@ def related(title, edition, k=10, min_points=12, min_views=20, cross_edition=Fal
     others = series.filter(~((F.col("edition") == edition) & (F.col("title") == title)))
     if not cross_edition:
         others = others.filter(F.col("edition") == edition)
-    # hours where the other article has no row had 0 views, but we only see rows >0:
-    # compare on the hours both appear (documented limit of this approach)
     joined = others.join(target, "t")
     result = (joined.groupBy("edition", "title")
               .agg(F.corr("v", "v0").alias("corr"),
